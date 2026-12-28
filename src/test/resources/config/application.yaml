@@ -1,0 +1,4 @@
+# main의 application.yaml 위에 덮어써서, 모든 테스트가 테스트용 데이터베이스를 쓰게 한다
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/office_meeting_test

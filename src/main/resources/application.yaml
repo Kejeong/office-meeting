@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: office-meeting
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5432/office_meeting
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate # 테이블은 Flyway가 바꾸고, JPA는 엔티티와 맞는지만 검사한다
+    open-in-view: false
