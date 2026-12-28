@@ -1,0 +1,19 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# 빌드
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 개인 설정
+.idea/
+*.iml
+.DS_Store
+.claude/settings.local.json
