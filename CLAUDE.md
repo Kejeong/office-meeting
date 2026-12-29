@@ -33,6 +33,7 @@
 - 트랜잭션은 service에서 시작한다.
 - service는 컨트롤러에 엔티티가 아니라 dto를 반환한다. 엔티티는 트랜잭션 밖으로 나가지 않는다.
 - service는 예외를 try-catch로 잡지 않고 `BusinessException(ErrorCode)`를 던진다. 응답은 `GlobalExceptionHandler`가 만들고, 오류의 종류는 `ErrorCode`에 추가한다.
+- 컨트롤러의 `@ApiResponse`에는 그 API만의 업무 오류만 적는다. 성공 응답과 공통 오류(`INVALID_INPUT`, `INVALID_REQUEST`, `LOGIN_REQUIRED`, `ACCESS_DENIED`)는 `OpenApiConfig`가 붙인다. 200이 아닌 성공은 `@ResponseStatus`로 정한다.
 
 ## 설계
 - 예약 규칙은 패키지 한곳에서 찾을 수 있게 둔다.
