@@ -2,3 +2,13 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/office_meeting_test
+  flyway:
+    clean-disabled: false # 테스트용 데이터베이스에서만 허용한다
+
+# 아래 값은 테스트에서만 쓴다. 실제 값은 .env에 둔다.
+app:
+  jwt:
+    secret: test-only-jwt-secret-0123456789-0123456789
+  first-admin:
+    email: admin@officemeeting.example
+    password: test-admin-password
