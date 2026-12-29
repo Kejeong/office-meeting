@@ -13,6 +13,7 @@ import com.officemeeting.global.exception.BusinessException;
 import com.officemeeting.global.exception.ErrorCode;
 import com.officemeeting.place.dto.PlaceResponse;
 import com.officemeeting.place.entity.Amenity;
+import com.officemeeting.place.entity.Place;
 import com.officemeeting.place.repository.PlaceRepository;
 
 @Service
@@ -30,8 +31,12 @@ public class PlaceService {
 	}
 
 	public PlaceResponse get(String id) {
-		return placeRepository.findById(id).map(PlaceResponse::from)
-			.orElseThrow(() -> new BusinessException(ErrorCode.PLACE_NOT_FOUND));
+		return PlaceResponse.from(getPlace(id));
+	}
+
+	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
+	public Place getPlace(String id) {
+		return placeRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.PLACE_NOT_FOUND));
 	}
 
 }

@@ -45,6 +45,7 @@ public class MemberService {
 		String passwordHash = encode(request.password());
 		Optional<Member> existing = memberRepository.findByEmailForUpdate(email);
 
+		// 거절된 이메일만 다시 신청할 수 있고, 그 외에는 signUpAgain이 중복 오류를 던진다
 		if (existing.isPresent()) {
 			existing.get().signUpAgain(passwordHash, request.name());
 			return MemberResponse.from(existing.get());
@@ -65,6 +66,12 @@ public class MemberService {
 		Member member = getForUpdate(id);
 		member.reject();
 		return MemberResponse.from(member);
+	}
+
+	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
+	@Transactional(readOnly = true)
+	public Member getMember(Long id) {
+		return memberRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
 	}
 
 	private Member getForUpdate(Long id) {
@@ -88,6 +95,7 @@ public class MemberService {
 	}
 
 	private String encode(String password) {
+		// BCrypt는 72바이트까지만 쓰므로 글자 수가 아니라 바이트로 확인한다
 		if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
 			throw new BusinessException(ErrorCode.PASSWORD_TOO_LONG);
 		}

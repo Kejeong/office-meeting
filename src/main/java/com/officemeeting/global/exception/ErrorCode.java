@@ -27,7 +27,17 @@ public enum ErrorCode {
 	ALREADY_PROCESSED(HttpStatus.CONFLICT, "이미 처리한 가입입니다."),
 
 	// 장소
-	PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다.");
+	PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다."),
+
+	// 예약
+	INVALID_TIME_RANGE(HttpStatus.BAD_REQUEST, "종료 시각은 시작 시각보다 늦어야 합니다."),
+	PAST_TIME(HttpStatus.BAD_REQUEST, "지난 시간은 예약할 수 없습니다."),
+	OUTSIDE_OPERATING_HOURS(HttpStatus.BAD_REQUEST, "장소의 운영 시간 안에서만 예약할 수 있습니다."),
+	BOOKING_TOO_LONG(HttpStatus.BAD_REQUEST, "한 번에 예약할 수 있는 시간을 넘었습니다."),
+	PLACE_UNDER_MAINTENANCE(HttpStatus.CONFLICT, "점검 중이라 예약할 수 없는 장소입니다."),
+	TIME_ALREADY_BOOKED(HttpStatus.CONFLICT, "이미 예약된 시간입니다."),
+	RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."),
+	RESERVATION_ALREADY_STARTED(HttpStatus.CONFLICT, "이미 시작한 예약은 바꿀 수 없습니다.");
 
 	private final HttpStatus status;
 	private final String message;
