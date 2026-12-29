@@ -10,6 +10,7 @@
 # 빌드
 .gradle/
 build/
+out/
 !gradle/wrapper/gradle-wrapper.jar
 
 # 개인 설정

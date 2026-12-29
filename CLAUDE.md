@@ -26,11 +26,13 @@
 - 다른 도메인의 repository를 직접 사용하지 않고, 그 도메인의 service를 통해 접근한다.
 - 다른 도메인에서 가져온 엔티티의 상태는 바꾸지 않는다.
 - global은 도메인 패키지를 참조하지 않는다.
-- 컨트롤러는 엔티티를 그대로 응답하지 않고 dto로 바꾼다.
+- 컨트롤러는 엔티티를 받거나 응답하지 않고 dto만 다룬다.
 
 ## 계층
 - controller → service → repository 방향으로만 호출한다.
 - 트랜잭션은 service에서 시작한다.
+- service는 컨트롤러에 엔티티가 아니라 dto를 반환한다. 엔티티는 트랜잭션 밖으로 나가지 않는다.
+- service는 예외를 try-catch로 잡지 않고 `BusinessException(ErrorCode)`를 던진다. 응답은 `GlobalExceptionHandler`가 만들고, 오류의 종류는 `ErrorCode`에 추가한다.
 
 ## 설계
 - 예약 규칙은 패키지 한곳에서 찾을 수 있게 둔다.
