@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.officemeeting.member.dto.LoginResponse;
+import com.officemeeting.member.dto.MemberResponse;
 
 /** 실제로 켜진 서버에 HTTP로 요청하는 테스트의 공통 부분. 테스트마다 새 이메일을 써서 서로 영향을 주지 않는다. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -92,6 +93,14 @@ public abstract class ApiTest {
 
 	protected String adminToken() {
 		return loginToken(ADMIN_EMAIL, ADMIN_PASSWORD);
+	}
+
+	/** 가입하고 승인받은 구성원의 토큰 */
+	protected String memberToken() {
+		String email = newEmail();
+		Long id = signUp(email, PASSWORD, "김구성").expectBody(MemberResponse.class).returnResult().getResponseBody().id();
+		postWithToken("/api/admin/members/" + id + "/approve", adminToken()).expectStatus().isOk();
+		return loginToken(email, PASSWORD);
 	}
 
 	protected RestTestClient.ResponseSpec get(String path, String token) {
