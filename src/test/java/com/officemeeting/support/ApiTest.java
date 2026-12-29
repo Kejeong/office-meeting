@@ -97,8 +97,12 @@ public abstract class ApiTest {
 
 	/** 가입하고 승인받은 구성원의 토큰 */
 	protected String memberToken() {
+		return memberToken("김구성");
+	}
+
+	protected String memberToken(String name) {
 		String email = newEmail();
-		Long id = signUp(email, PASSWORD, "김구성").expectBody(MemberResponse.class).returnResult().getResponseBody().id();
+		Long id = signUp(email, PASSWORD, name).expectBody(MemberResponse.class).returnResult().getResponseBody().id();
 		postWithToken("/api/admin/members/" + id + "/approve", adminToken()).expectStatus().isOk();
 		return loginToken(email, PASSWORD);
 	}
@@ -109,6 +113,11 @@ public abstract class ApiTest {
 
 	protected RestTestClient.ResponseSpec postWithToken(String path, String token) {
 		return client.post().uri(path).headers(headers -> headers.setBearerAuth(token)).exchange();
+	}
+
+	protected RestTestClient.ResponseSpec postWithToken(String path, Object body, String token) {
+		return client.post().uri(path).headers(headers -> headers.setBearerAuth(token))
+			.contentType(MediaType.APPLICATION_JSON).body(body).exchange();
 	}
 
 	protected RestTestClient.ResponseSpec post(String path, Object body) {
