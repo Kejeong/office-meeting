@@ -12,3 +12,5 @@ app:
   first-admin:
     email: admin@officemeeting.example
     password: test-admin-password
+  reservation:
+    auto-cancel-cron: "-" # 테스트 도중에 상태가 바뀌지 않게 끈다
