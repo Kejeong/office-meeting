@@ -45,6 +45,14 @@ final class ReservationRules {
 	}
 
 
+	/** 승인 대기 중이고 시작 전인 신청만 승인하거나 거절할 수 있다. */
+	static void checkDecidable(ReservationStatus status, LocalDate date, int startMinute, LocalDateTime now) {
+		if (status != ReservationStatus.PENDING) {
+			throw new BusinessException(ErrorCode.ALREADY_PROCESSED);
+		}
+		checkNotStarted(date, startMinute, now);
+	}
+
 	static void checkNotStarted(LocalDate date, int startMinute, LocalDateTime now) {
 		if (hasStarted(date, startMinute, now)) {
 			throw new BusinessException(ErrorCode.RESERVATION_ALREADY_STARTED);

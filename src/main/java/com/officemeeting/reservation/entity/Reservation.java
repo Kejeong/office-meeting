@@ -50,6 +50,8 @@ public class Reservation {
 	@Enumerated(EnumType.STRING)
 	private ReservationStatus status;
 
+	private String reason;
+
 	private Instant createdAt;
 
 	private Reservation(Place place, Member member, LocalDate date, int startMinute, int endMinute, String title, String description) {
@@ -72,6 +74,17 @@ public class Reservation {
 
 	public boolean isTitleVisibleTo(Member viewer) {
 		return ReservationRules.canSeeTitle(member, viewer);
+	}
+
+	public void approve(LocalDateTime now) {
+		ReservationRules.checkDecidable(status, date, startMinute, now);
+		this.status = ReservationStatus.CONFIRMED;
+	}
+
+	public void reject(String reason, LocalDateTime now) {
+		ReservationRules.checkDecidable(status, date, startMinute, now);
+		this.status = ReservationStatus.REJECTED;
+		this.reason = reason;
 	}
 
 	public void editDetails(String title, String description, LocalDateTime now) {
