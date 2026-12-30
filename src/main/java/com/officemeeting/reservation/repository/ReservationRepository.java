@@ -4,12 +4,17 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.officemeeting.reservation.entity.Reservation;
+import com.officemeeting.reservation.entity.ReservationStatus;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
@@ -27,11 +32,34 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 	Optional<Long> insertIfFree(@Param("r") Reservation reservation);
 
 	@EntityGraph(attributePaths = "member")
-	List<Reservation> findByPlaceIdAndDateOrderByStartMinute(String placeId, LocalDate date);
+	@Query("""
+			select r from Reservation r
+			where r.place.id = :placeId and r.date = :date and r.status in (PENDING, CONFIRMED)
+			order by r.startMinute
+			""")
+	List<Reservation> findTimetable(String placeId, LocalDate date);
 
 	@EntityGraph(attributePaths = "place")
 	List<Reservation> findByMemberIdOrderByDateDescStartMinuteDesc(Long memberId);
 
-	Optional<Reservation> findByIdAndMemberId(Long id, Long memberId);
+	@EntityGraph(attributePaths = { "place", "member" })
+	List<Reservation> findByStatusOrderByDateAscStartMinuteAscIdAsc(ReservationStatus status);
+
+	/** 시작했는지 판단하는 조건은 ReservationRules.hasStarted와 같아야 한다. */
+	@Modifying
+	@Query("""
+			update Reservation r set r.status = AUTO_CANCELLED
+			where r.status = PENDING and (r.date < :today or r.date = :today and r.startMinute <= :nowMinute)
+			""")
+	void cancelExpired(LocalDate today, int nowMinute);
+
+	/** 승인, 거절, 제목 수정이 동시에 들어와도 하나씩 차례로 처리되게 한다. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select r from Reservation r where r.id = :id")
+	Optional<Reservation> findByIdForUpdate(Long id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select r from Reservation r where r.id = :id and r.member.id = :memberId")
+	Optional<Reservation> findByIdAndMemberIdForUpdate(Long id, Long memberId);
 
 }

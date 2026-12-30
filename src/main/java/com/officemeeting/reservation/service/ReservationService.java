@@ -6,6 +6,7 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,11 +17,14 @@ import com.officemeeting.member.entity.Member;
 import com.officemeeting.member.service.MemberService;
 import com.officemeeting.place.entity.Place;
 import com.officemeeting.place.service.PlaceService;
+import com.officemeeting.reservation.dto.AdminReservationResponse;
+import com.officemeeting.reservation.dto.RejectRequest;
 import com.officemeeting.reservation.dto.ReservationDetailsRequest;
 import com.officemeeting.reservation.dto.ReservationRequest;
 import com.officemeeting.reservation.dto.ReservationResponse;
 import com.officemeeting.reservation.dto.TimetableResponse;
 import com.officemeeting.reservation.entity.Reservation;
+import com.officemeeting.reservation.entity.ReservationStatus;
 import com.officemeeting.reservation.repository.ReservationRepository;
 
 @Service
@@ -53,7 +57,7 @@ public class ReservationService {
 		Place place = placeService.getPlace(placeId);
 		Member viewer = memberService.getMember(viewerId);
 
-		return reservationRepository.findByPlaceIdAndDateOrderByStartMinute(place.getId(), date)
+		return reservationRepository.findTimetable(place.getId(), date)
 				.stream()
 				.map(reservation -> TimetableResponse.of(reservation, viewer))
 				.toList();
@@ -69,10 +73,45 @@ public class ReservationService {
 
 	@Transactional
 	public ReservationResponse editDetails(Long id, Long memberId, ReservationDetailsRequest request) {
-		Reservation reservation = reservationRepository.findByIdAndMemberId(id, memberId)
+		Reservation reservation = reservationRepository.findByIdAndMemberIdForUpdate(id, memberId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
 		reservation.editDetails(request.title(), request.description(), LocalDateTime.now());
 		return ReservationResponse.from(reservation);
+	}
+
+	@Transactional(readOnly = true)
+	public List<AdminReservationResponse> getPending() {
+		return reservationRepository.findByStatusOrderByDateAscStartMinuteAscIdAsc(ReservationStatus.PENDING)
+				.stream()
+				.map(AdminReservationResponse::from)
+				.toList();
+	}
+
+	@Transactional
+	public AdminReservationResponse approve(Long id) {
+		Reservation reservation = getForUpdate(id);
+		reservation.approve(LocalDateTime.now());
+		return AdminReservationResponse.from(reservation);
+	}
+
+	@Transactional
+	public AdminReservationResponse reject(Long id, RejectRequest request) {
+		Reservation reservation = getForUpdate(id);
+		reservation.reject(request.reason(), LocalDateTime.now());
+		return AdminReservationResponse.from(reservation);
+	}
+
+	/** 시작 시각까지 처리되지 않은 신청을 1분마다 자동 취소한다. */
+	@Scheduled(cron = "${app.reservation.auto-cancel-cron}")
+	@Transactional
+	public void cancelExpired() {
+		LocalDateTime now = LocalDateTime.now();
+		reservationRepository.cancelExpired(now.toLocalDate(), now.getHour() * 60 + now.getMinute());
+	}
+
+	private Reservation getForUpdate(Long id) {
+		return reservationRepository.findByIdForUpdate(id)
+			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
 	}
 
 }

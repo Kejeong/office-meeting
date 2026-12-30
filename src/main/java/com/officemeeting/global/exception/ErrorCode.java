@@ -14,6 +14,7 @@ public enum ErrorCode {
 	INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 형식이 맞지 않습니다."),
 	LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "이 기능을 쓸 권한이 없습니다."),
+	ALREADY_PROCESSED(HttpStatus.CONFLICT, "이미 처리한 신청입니다."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요."),
 
 	// 가입과 로그인
@@ -24,7 +25,6 @@ public enum ErrorCode {
 	MEMBER_PENDING(HttpStatus.FORBIDDEN, "가입 승인 대기 중입니다. 관리자가 승인하면 로그인할 수 있습니다."),
 	MEMBER_REJECTED(HttpStatus.FORBIDDEN, "가입이 거절되었습니다. 같은 이메일로 다시 가입할 수 있습니다."),
 	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "구성원을 찾을 수 없습니다."),
-	ALREADY_PROCESSED(HttpStatus.CONFLICT, "이미 처리한 가입입니다."),
 
 	// 장소
 	PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다."),

@@ -1,9 +1,6 @@
 package com.officemeeting.place.entity;
 
 public enum PlaceStatus {
-	/** 예약가능 */
-	ACTIVE,
-
-	/** 점검 중 */
-	MAINTENANCE
+	ACTIVE,  // 예약가능
+	MAINTENANCE  // 점검중
 }

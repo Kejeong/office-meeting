@@ -10,16 +10,11 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.officemeeting.reservation.dto.ReservationResponse;
 
 class ReservationViewApiTest extends ReservationApiTest {
-
-	@Autowired
-	private JdbcClient jdbcClient;
 
 	private String owner;
 
@@ -59,6 +54,16 @@ class ReservationViewApiTest extends ReservationApiTest {
 	}
 
 	@Test
+	@DisplayName("거절된 신청은 시간표에 보이지 않는다")
+	void rejectedIsHidden() {
+		Long id = reserved(owner, "RM-102", date);
+		postWithToken("/api/admin/reservations/" + id + "/reject", Map.of("reason", "행사 준비"), adminToken())
+			.expectStatus().isOk();
+
+		timetable("RM-102", owner).expectStatus().isOk().expectBody().jsonPath("$").isEmpty();
+	}
+
+	@Test
 	@DisplayName("없는 장소의 시간표는 404, 날짜가 없거나 잘못되면 400을 받는다")
 	void invalidTimetable() {
 		expectError(timetable("RM-999", owner), 404, "PLACE_NOT_FOUND");
@@ -85,7 +90,7 @@ class ReservationViewApiTest extends ReservationApiTest {
 	@Test
 	@DisplayName("시작 전에는 제목과 설명을 바꿀 수 있고, 설명을 비우면 지워진다")
 	void editDetails() {
-		Long id = reserved(owner, date);
+		Long id = reserved(owner, "RM-101", date);
 
 		edit(id, "분기 회의", "자료 지참", owner).expectStatus().isOk().expectBody()
 			.jsonPath("$.title").isEqualTo("분기 회의")
@@ -100,7 +105,7 @@ class ReservationViewApiTest extends ReservationApiTest {
 	@Test
 	@DisplayName("다른 사람의 예약이나 없는 예약은 수정할 수 없고, 제목은 비울 수 없다")
 	void cannotEdit() {
-		Long id = reserved(owner, date);
+		Long id = reserved(owner, "RM-101", date);
 
 		expectError(edit(id, "바꾼 제목", null, memberToken()), 404, "RESERVATION_NOT_FOUND");
 		expectError(edit(id, "바꾼 제목", null, adminToken()), 404, "RESERVATION_NOT_FOUND");
@@ -111,29 +116,14 @@ class ReservationViewApiTest extends ReservationApiTest {
 	@Test
 	@DisplayName("시작 시각이 지난 예약은 수정할 수 없다")
 	void cannotEditAfterStart() {
-		Long id = reserved(owner, date);
-		// 지난 예약은 API로 만들 수 없어 날짜만 직접 바꾼다
-		jdbcClient.sql("update reservation set reservation_date = ? where id = ?").params(date.minusYears(1), id)
-			.update();
+		Long id = reserved(owner, "RM-101", date);
+		moveToPast(id);
 
 		expectError(edit(id, "바꾼 제목", null, owner), 409, "RESERVATION_ALREADY_STARTED");
 	}
 
-	private Long reserved(String token, LocalDate date) {
-		return reserve(token, "RM-101", date, "10:00", "11:00").expectStatus().isCreated()
-			.expectBody(ReservationResponse.class).returnResult().getResponseBody().id();
-	}
-
 	private RestTestClient.ResponseSpec timetable(String placeId, String token) {
 		return get("/api/places/" + placeId + "/reservations?date=" + date, token);
-	}
-
-	private RestTestClient.ResponseSpec edit(Long id, String title, String description, String token) {
-		Map<String, String> body = new HashMap<>();
-		body.put("title", title);
-		body.put("description", description);
-		return client.put().uri("/api/reservations/" + id).headers(headers -> headers.setBearerAuth(token))
-			.body(body).exchange();
 	}
 
 	private static Map<String, Object> withoutNulls(Map<?, ?> slot) {
