@@ -39,7 +39,7 @@ public class ReservationController {
 		return reservationService.request(memberId(jwt), request);
 	}
 
-	@Operation(summary = "장소 시간표", description = "그 날짜의 예약을 시간 순서로 보여주고 회의 제목은 본인과 관리자에게만 보인다.")
+	@Operation(summary = "장소 시간표", description = "그 날짜의 예약을 시간 순서로 보여주고 예약 번호와 회의 제목은 본인과 관리자에게만 보인다.")
 	@ApiResponse(responseCode = "404", description = "PLACE_NOT_FOUND: 없는 장소")
 	@GetMapping("/places/{placeId}/reservations")
 	public List<TimetableResponse> getTimetable(@PathVariable String placeId, @RequestParam LocalDate date, @AuthenticationPrincipal Jwt jwt) {
@@ -52,9 +52,17 @@ public class ReservationController {
 		return reservationService.getMine(memberId(jwt));
 	}
 
+	@Operation(summary = "내 예약 취소", description = "시작 전까지 취소할 수 있다.")
+	@ApiResponse(responseCode = "404", description = "RESERVATION_NOT_FOUND: 예약이 없거나 본인의 것이 아닌 예약")
+	@ApiResponse(responseCode = "409", description = "RESERVATION_ALREADY_STARTED: 이미 시작한 예약, RESERVATION_CLOSED: 이미 거절되거나 취소된 예약")
+	@PostMapping("/reservations/{id}/cancel")
+	public ReservationResponse cancel(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+		return reservationService.cancel(id, memberId(jwt));
+	}
+
 	@Operation(summary = "회의 제목과 설명 수정", description = "예약시작 전까지 변경할 수 있다.")
 	@ApiResponse(responseCode = "404", description = "RESERVATION_NOT_FOUND: 예약이 없거나 본인의 것이 아닌 예약")
-	@ApiResponse(responseCode = "409", description = "RESERVATION_ALREADY_STARTED: 이미 시작한 예약")
+	@ApiResponse(responseCode = "409", description = "RESERVATION_ALREADY_STARTED: 이미 시작한 예약, RESERVATION_CLOSED: 이미 거절되거나 취소된 예약")
 	@PutMapping("/reservations/{id}")
 	public ReservationResponse editDetails(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReservationDetailsRequest request) {
 		return reservationService.editDetails(id, memberId(jwt), request);

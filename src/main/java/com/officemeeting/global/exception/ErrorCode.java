@@ -37,7 +37,10 @@ public enum ErrorCode {
 	PLACE_UNDER_MAINTENANCE(HttpStatus.CONFLICT, "점검 중이라 예약할 수 없는 장소입니다."),
 	TIME_ALREADY_BOOKED(HttpStatus.CONFLICT, "이미 예약된 시간입니다."),
 	RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."),
-	RESERVATION_ALREADY_STARTED(HttpStatus.CONFLICT, "이미 시작한 예약은 바꿀 수 없습니다.");
+	RESERVATION_ALREADY_STARTED(HttpStatus.CONFLICT, "이미 시작한 예약은 바꿀 수 없습니다."),
+	RESERVATION_ALREADY_ENDED(HttpStatus.CONFLICT, "이미 끝난 예약은 취소할 수 없습니다."),
+	RESERVATION_CLOSED(HttpStatus.CONFLICT, "이미 거절되거나 취소된 예약입니다."),
+	RESERVATION_NOT_CONFIRMED(HttpStatus.CONFLICT, "확정된 예약만 취소할 수 있습니다.");
 
 	private final HttpStatus status;
 	private final String message;

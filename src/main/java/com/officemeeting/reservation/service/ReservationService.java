@@ -18,7 +18,7 @@ import com.officemeeting.member.service.MemberService;
 import com.officemeeting.place.entity.Place;
 import com.officemeeting.place.service.PlaceService;
 import com.officemeeting.reservation.dto.AdminReservationResponse;
-import com.officemeeting.reservation.dto.RejectRequest;
+import com.officemeeting.reservation.dto.ReasonRequest;
 import com.officemeeting.reservation.dto.ReservationDetailsRequest;
 import com.officemeeting.reservation.dto.ReservationRequest;
 import com.officemeeting.reservation.dto.ReservationResponse;
@@ -72,9 +72,15 @@ public class ReservationService {
 	}
 
 	@Transactional
+	public ReservationResponse cancel(Long id, Long memberId) {
+		Reservation reservation = getMineForUpdate(id, memberId);
+		reservation.cancel(LocalDateTime.now());
+		return ReservationResponse.from(reservation);
+	}
+
+	@Transactional
 	public ReservationResponse editDetails(Long id, Long memberId, ReservationDetailsRequest request) {
-		Reservation reservation = reservationRepository.findByIdAndMemberIdForUpdate(id, memberId)
-			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
+		Reservation reservation = getMineForUpdate(id, memberId);
 		reservation.editDetails(request.title(), request.description(), LocalDateTime.now());
 		return ReservationResponse.from(reservation);
 	}
@@ -95,9 +101,16 @@ public class ReservationService {
 	}
 
 	@Transactional
-	public AdminReservationResponse reject(Long id, RejectRequest request) {
+	public AdminReservationResponse reject(Long id, ReasonRequest request) {
 		Reservation reservation = getForUpdate(id);
 		reservation.reject(request.reason(), LocalDateTime.now());
+		return AdminReservationResponse.from(reservation);
+	}
+
+	@Transactional
+	public AdminReservationResponse cancelByAdmin(Long id, ReasonRequest request) {
+		Reservation reservation = getForUpdate(id);
+		reservation.cancelByAdmin(request.reason(), LocalDateTime.now());
 		return AdminReservationResponse.from(reservation);
 	}
 
@@ -107,6 +120,11 @@ public class ReservationService {
 	public void cancelExpired() {
 		LocalDateTime now = LocalDateTime.now();
 		reservationRepository.cancelExpired(now.toLocalDate(), now.getHour() * 60 + now.getMinute());
+	}
+
+	private Reservation getMineForUpdate(Long id, Long memberId) {
+		return reservationRepository.findByIdAndMemberIdForUpdate(id, memberId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
 	}
 
 	private Reservation getForUpdate(Long id) {

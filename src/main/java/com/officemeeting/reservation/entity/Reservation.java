@@ -72,8 +72,8 @@ public class Reservation {
 		return new Reservation(place, member, date, startMinute, endMinute, title, description);
 	}
 
-	public boolean isTitleVisibleTo(Member viewer) {
-		return ReservationRules.canSeeTitle(member, viewer);
+	public boolean isDetailVisibleTo(Member viewer) {
+		return ReservationRules.canSeeDetail(member, viewer);
 	}
 
 	public void approve(LocalDateTime now) {
@@ -87,8 +87,19 @@ public class Reservation {
 		this.reason = reason;
 	}
 
+	public void cancel(LocalDateTime now) {
+		ReservationRules.checkChangeableByOwner(status, date, startMinute, now);
+		this.status = ReservationStatus.CANCELLED;
+	}
+
+	public void cancelByAdmin(String reason, LocalDateTime now) {
+		ReservationRules.checkCancellableByAdmin(status, date, endMinute, now);
+		this.status = ReservationStatus.CANCELLED_BY_ADMIN;
+		this.reason = reason;
+	}
+
 	public void editDetails(String title, String description, LocalDateTime now) {
-		ReservationRules.checkNotStarted(date, startMinute, now);
+		ReservationRules.checkChangeableByOwner(status, date, startMinute, now);
 		this.title = title;
 		this.description = description;
 	}

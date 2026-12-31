@@ -24,7 +24,7 @@ final class ReservationRules {
 		if (startMinute >= endMinute) {
 			throw new BusinessException(ErrorCode.INVALID_TIME_RANGE);
 		}
-		if (hasStarted(date, startMinute, now)) {
+		if (hasPassed(date, startMinute, now)) {
 			throw new BusinessException(ErrorCode.PAST_TIME);
 		}
 		if (startMinute < place.getOpenMinute() || endMinute > place.getCloseMinute()) {
@@ -40,7 +40,7 @@ final class ReservationRules {
 		return place.isRequiresApproval() ? ReservationStatus.PENDING : ReservationStatus.CONFIRMED;
 	}
 
-	static boolean canSeeTitle(Member owner, Member viewer) {
+	static boolean canSeeDetail(Member owner, Member viewer) {
 		return viewer.getRole() == MemberRole.ADMIN || viewer.getId().equals(owner.getId());
 	}
 
@@ -53,14 +53,32 @@ final class ReservationRules {
 		checkNotStarted(date, startMinute, now);
 	}
 
-	static void checkNotStarted(LocalDate date, int startMinute, LocalDateTime now) {
-		if (hasStarted(date, startMinute, now)) {
+	/** 본인은 시작 전까지 승인 대기나 확정 예약만 취소하거나 수정할 수 있다. */
+	static void checkChangeableByOwner(ReservationStatus status, LocalDate date, int startMinute, LocalDateTime now) {
+		if (status != ReservationStatus.PENDING && status != ReservationStatus.CONFIRMED) {
+			throw new BusinessException(ErrorCode.RESERVATION_CLOSED);
+		}
+		checkNotStarted(date, startMinute, now);
+	}
+
+	/** 관리자는 확정된 예약만 취소할 수 있다. 승인 대기 신청은 거절로 처리한다. */
+	static void checkCancellableByAdmin(ReservationStatus status, LocalDate date, int endMinute, LocalDateTime now) {
+		if (status != ReservationStatus.CONFIRMED) {
+			throw new BusinessException(ErrorCode.RESERVATION_NOT_CONFIRMED);
+		}
+		if (hasPassed(date, endMinute, now)) {
+			throw new BusinessException(ErrorCode.RESERVATION_ALREADY_ENDED);
+		}
+	}
+
+	private static void checkNotStarted(LocalDate date, int startMinute, LocalDateTime now) {
+		if (hasPassed(date, startMinute, now)) {
 			throw new BusinessException(ErrorCode.RESERVATION_ALREADY_STARTED);
 		}
 	}
 
-	private static boolean hasStarted(LocalDate date, int startMinute, LocalDateTime now) {
-		return !date.atStartOfDay().plusMinutes(startMinute).isAfter(now);
+	private static boolean hasPassed(LocalDate date, int minute, LocalDateTime now) {
+		return !date.atStartOfDay().plusMinutes(minute).isAfter(now);
 	}
 
 }
