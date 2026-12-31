@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,12 +28,15 @@ public class MemberService {
 
 	private final PasswordEncoder passwordEncoder;
 
+	private final ApplicationEventPublisher eventPublisher;
+
 	private final String emailDomain;
 
 	public MemberService(MemberRepository memberRepository, PasswordEncoder passwordEncoder,
-			@Value("${app.member.email-domain}") String emailDomain) {
+			ApplicationEventPublisher eventPublisher, @Value("${app.member.email-domain}") String emailDomain) {
 		this.memberRepository = memberRepository;
 		this.passwordEncoder = passwordEncoder;
+		this.eventPublisher = eventPublisher;
 		this.emailDomain = emailDomain;
 	}
 
@@ -83,10 +87,29 @@ public class MemberService {
 		return MemberResponse.from(member);
 	}
 
+	/** 시작하지 않은 예약은 이벤트를 받은 reservation이 같은 트랜잭션에서 취소한다. */
+	@Transactional
+	public MemberResponse deactivate(Long id) {
+		checkNotLastAdmin(id);
+		Member member = getForUpdate(id);
+		member.deactivate();
+		eventPublisher.publishEvent(new MemberDeactivatedEvent(id));
+		return MemberResponse.from(member);
+	}
+
 	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
 	@Transactional(readOnly = true)
 	public Member getMember(Long id) {
-		return memberRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+		return memberRepository.findById(id)
+				.orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+	}
+
+	/** 예약을 저장할 때까지 계정이 비활성화되지 않게 잠근다.*/
+	@Transactional
+	public Member getMemberForReservation(Long id) {
+		return memberRepository.findByIdForShare(id)
+			.filter(member -> member.getStatus() == MemberStatus.APPROVED)
+			.orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_DEACTIVATED));
 	}
 
 	private void checkNotLastAdmin(Long id) {

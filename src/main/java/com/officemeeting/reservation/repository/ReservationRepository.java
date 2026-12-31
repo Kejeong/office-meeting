@@ -45,13 +45,21 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 	@EntityGraph(attributePaths = { "place", "member" })
 	List<Reservation> findByStatusOrderByDateAscStartMinuteAscIdAsc(ReservationStatus status);
 
-	/** 시작했는지 판단하는 조건은 ReservationRules.hasPassed와 같아야 한다. */
+	/** 시작했는지 판단하는 조건은 ReservationRules.hasPassed와 같아야 한다. cancelUpcomingOf도 같다. */
 	@Modifying
 	@Query("""
 			update Reservation r set r.status = AUTO_CANCELLED
 			where r.status = PENDING and (r.date < :today or r.date = :today and r.startMinute <= :nowMinute)
 			""")
 	void cancelExpired(LocalDate today, int nowMinute);
+
+	@Modifying
+	@Query("""
+			update Reservation r set r.status = AUTO_CANCELLED
+			where r.member.id = :memberId and r.status in (PENDING, CONFIRMED)
+				and (r.date > :today or r.date = :today and r.startMinute > :nowMinute)
+			""")
+	void cancelUpcomingOf(Long memberId, LocalDate today, int nowMinute);
 
 	/** 승인, 거절, 취소, 제목 수정이 동시에 들어와도 하나씩 차례로 처리되게 한다. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -65,4 +65,12 @@ public class AdminMemberController {
 		return memberService.revokeAdmin(id);
 	}
 
+	@Operation(summary = "계정 비활성화", description = "로그인을 막고, 아직 시작하지 않은 예약과 신청을 자동 취소한다. 되돌릴 수 없다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "LAST_ADMIN: 마지막 관리자, MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/deactivate")
+	public MemberResponse deactivate(@PathVariable Long id) {
+		return memberService.deactivate(id);
+	}
+
 }

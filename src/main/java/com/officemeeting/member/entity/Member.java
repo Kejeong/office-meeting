@@ -88,6 +88,11 @@ public class Member {
 		role = MemberRole.MEMBER;
 	}
 
+	public void deactivate() {
+		requireApproved();
+		status = MemberStatus.DEACTIVATED;
+	}
+
 	private void requireApproved() {
 		if (status != MemberStatus.APPROVED) {
 			throw new BusinessException(ErrorCode.MEMBER_NOT_APPROVED);
