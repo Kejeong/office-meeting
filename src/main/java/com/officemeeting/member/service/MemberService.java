@@ -68,10 +68,32 @@ public class MemberService {
 		return MemberResponse.from(member);
 	}
 
+	@Transactional
+	public MemberResponse grantAdmin(Long id) {
+		Member member = getForUpdate(id);
+		member.grantAdmin();
+		return MemberResponse.from(member);
+	}
+
+	@Transactional
+	public MemberResponse revokeAdmin(Long id) {
+		checkNotLastAdmin(id);
+		Member member = getForUpdate(id);
+		member.revokeAdmin();
+		return MemberResponse.from(member);
+	}
+
 	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
 	@Transactional(readOnly = true)
 	public Member getMember(Long id) {
 		return memberRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_NOT_FOUND));
+	}
+
+	private void checkNotLastAdmin(Long id) {
+		// 잠근 목록에 다른 관리자가 있어야만 통과한다. 기다리는 사이 관리자가 바뀌어 목록이 비어도 막는다
+		if (memberRepository.findAdminsForUpdate().stream().allMatch(admin -> admin.getId().equals(id))) {
+			throw new BusinessException(ErrorCode.LAST_ADMIN);
+		}
 	}
 
 	private Member getForUpdate(Long id) {

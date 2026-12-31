@@ -25,6 +25,8 @@ public enum ErrorCode {
 	MEMBER_PENDING(HttpStatus.FORBIDDEN, "가입 승인 대기 중입니다. 관리자가 승인하면 로그인할 수 있습니다."),
 	MEMBER_REJECTED(HttpStatus.FORBIDDEN, "가입이 거절되었습니다. 같은 이메일로 다시 가입할 수 있습니다."),
 	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "구성원을 찾을 수 없습니다."),
+	MEMBER_NOT_APPROVED(HttpStatus.CONFLICT, "승인된 구성원이 아닙니다."),
+	LAST_ADMIN(HttpStatus.CONFLICT, "마지막 관리자입니다. 다른 관리자를 먼저 지정해 주세요."),
 
 	// 장소
 	PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "장소를 찾을 수 없습니다."),

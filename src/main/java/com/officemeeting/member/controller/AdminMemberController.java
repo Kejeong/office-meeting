@@ -19,7 +19,7 @@ import com.officemeeting.member.dto.MemberResponse;
 import com.officemeeting.member.entity.MemberStatus;
 import com.officemeeting.member.service.MemberService;
 
-@Tag(name = "관리자: 가입 처리", description = "관리자만 쓸 수 있다.")
+@Tag(name = "관리자: 구성원 관리", description = "관리자만 사용 가능하다.")
 @RestController
 @RequestMapping("/api/admin/members")
 @RequiredArgsConstructor
@@ -47,6 +47,22 @@ public class AdminMemberController {
 	@PostMapping("/{id}/reject")
 	public MemberResponse reject(@PathVariable Long id) {
 		return memberService.reject(id);
+	}
+
+	@Operation(summary = "관리자 지정", description = "승인된 구성원만 지정할 수 있다. 지정할 사람은 APPROVED 목록에서 고른다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/grant-admin")
+	public MemberResponse grantAdmin(@PathVariable Long id) {
+		return memberService.grantAdmin(id);
+	}
+
+	@Operation(summary = "관리자 해제", description = "마지막 관리자는 해제할 수 없다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "LAST_ADMIN: 마지막 관리자")
+	@PostMapping("/{id}/revoke-admin")
+	public MemberResponse revokeAdmin(@PathVariable Long id) {
+		return memberService.revokeAdmin(id);
 	}
 
 }

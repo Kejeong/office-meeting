@@ -26,6 +26,11 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 	@Query("select m from Member m where m.email = :email")
 	Optional<Member> findByEmailForUpdate(String email);
 
+	/** 관리자 두 명이 서로를 동시에 해제해도 한 명은 남도록 관리자 전체를 id 순서로 잠근다. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select m from Member m where m.role = ADMIN and m.status = APPROVED order by m.id")
+	List<Member> findAdminsForUpdate();
+
 	List<Member> findByStatusOrderByCreatedAt(MemberStatus status);
 
 	boolean existsByRole(MemberRole role);
