@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,15 +43,18 @@ class ReservationViewApiTest extends ReservationApiTest {
 	}
 
 	@Test
-	@DisplayName("시간표에서 다른 구성원의 예약은 이름, 시간, 상태만 보이고, 본인과 관리자는 제목도 본다")
+	@DisplayName("시간표에서 다른 구성원의 예약은 이름, 시간, 상태만 보이고, 본인과 관리자는 예약 번호와 제목도 본다")
 	void titleIsVisibleToOwnerAndAdmin() {
-		reserve(owner, "RM-101", date, "10:00", "11:00").expectStatus().isCreated();
+		long id = reserved(owner, "RM-101", date);
 
 		timetable("RM-101", memberToken("이조회")).expectStatus().isOk().expectBody(Map[].class)
 			.value(slots -> assertThat(withoutNulls(slots[0])).containsOnly(Map.entry("memberName", "김구성"),
 					Map.entry("startTime", "10:00"), Map.entry("endTime", "11:00"), Map.entry("status", "CONFIRMED")));
-		timetable("RM-101", owner).expectBody().jsonPath("$[0].title").isEqualTo("주간 회의");
-		timetable("RM-101", adminToken()).expectBody().jsonPath("$[0].title").isEqualTo("주간 회의");
+		for (String token : List.of(owner, adminToken())) {
+			timetable("RM-101", token).expectBody()
+				.jsonPath("$[0].id").isEqualTo(id)
+				.jsonPath("$[0].title").isEqualTo("주간 회의");
+		}
 	}
 
 	@Test
