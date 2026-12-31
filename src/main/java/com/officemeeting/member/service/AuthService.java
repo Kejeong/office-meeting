@@ -40,6 +40,7 @@ public class AuthService {
 		switch (member.getStatus()) {
 			case PENDING -> throw new BusinessException(ErrorCode.MEMBER_PENDING);
 			case REJECTED -> throw new BusinessException(ErrorCode.MEMBER_REJECTED);
+			case DEACTIVATED -> throw new BusinessException(ErrorCode.MEMBER_DEACTIVATED);
 			case APPROVED -> {
 			}
 		}

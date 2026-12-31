@@ -6,6 +6,7 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import com.officemeeting.global.exception.BusinessException;
 import com.officemeeting.global.exception.ErrorCode;
 import com.officemeeting.global.time.DayMinute;
 import com.officemeeting.member.entity.Member;
+import com.officemeeting.member.service.MemberDeactivatedEvent;
 import com.officemeeting.member.service.MemberService;
 import com.officemeeting.place.entity.Place;
 import com.officemeeting.place.service.PlaceService;
@@ -40,7 +42,7 @@ public class ReservationService {
 	@Transactional
 	public ReservationResponse request(Long memberId, ReservationRequest request) {
 		Place place = placeService.getPlace(request.placeId());
-		Member member = memberService.getMember(memberId);
+		Member member = memberService.getMemberForReservation(memberId);
 
 		Reservation reservation = Reservation.request(place, member, request.date(),
 				DayMinute.parse(request.startTime()), DayMinute.parse(request.endTime()), request.title(),
@@ -120,6 +122,15 @@ public class ReservationService {
 	public void cancelExpired() {
 		LocalDateTime now = LocalDateTime.now();
 		reservationRepository.cancelExpired(now.toLocalDate(), now.getHour() * 60 + now.getMinute());
+	}
+
+	/** 계정 비활성화와 같은 트랜잭션에서 실행되어, 둘 다 저장되거나 둘 다 취소된다. */
+	@EventListener
+	@Transactional
+	public void cancelUpcoming(MemberDeactivatedEvent event) {
+		LocalDateTime now = LocalDateTime.now();
+		reservationRepository.cancelUpcomingOf(event.memberId(), now.toLocalDate(),
+				now.getHour() * 60 + now.getMinute());
 	}
 
 	private Reservation getMineForUpdate(Long id, Long memberId) {

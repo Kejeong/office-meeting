@@ -79,6 +79,35 @@ public class Member {
 		status = MemberStatus.REJECTED;
 	}
 
+	public void grantAdmin() {
+		requireApproved();
+		role = MemberRole.ADMIN;
+	}
+
+	public void revokeAdmin() {
+		role = MemberRole.MEMBER;
+	}
+
+	public void deactivate() {
+		requireApproved();
+		status = MemberStatus.DEACTIVATED;
+	}
+
+	public void issueTemporaryPassword(String passwordHash) {
+		requireApproved();
+		this.passwordHash = passwordHash;
+	}
+
+	public void changePassword(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
+	private void requireApproved() {
+		if (status != MemberStatus.APPROVED) {
+			throw new BusinessException(ErrorCode.MEMBER_NOT_APPROVED);
+		}
+	}
+
 	private void requirePending() {
 		if (status != MemberStatus.PENDING) {
 			throw new BusinessException(ErrorCode.ALREADY_PROCESSED);

@@ -31,6 +31,7 @@ public class ReservationController {
 
 	@Operation(summary = "예약 신청", description = "승인이 필요 없는 장소는 바로 확정(CONFIRMED)되고, 필요한 장소는 승인 대기(PENDING)가 된다. 하루가 끝나는 시각은 24:00으로 쓴다.")
 	@ApiResponse(responseCode = "400", description = "INVALID_TIME_RANGE: 종료가 시작보다 늦지 않음, PAST_TIME: 지난 시간, OUTSIDE_OPERATING_HOURS: 운영 시간이 아님, BOOKING_TOO_LONG: 최대 시간을 넘음")
+	@ApiResponse(responseCode = "403", description = "MEMBER_DEACTIVATED: 신청하는 사이 비활성화된 계정")
 	@ApiResponse(responseCode = "404", description = "PLACE_NOT_FOUND: 없는 장소")
 	@ApiResponse(responseCode = "409", description = "TIME_ALREADY_BOOKED: 이미 예약된 시간, PLACE_UNDER_MAINTENANCE: 점검 중인 장소")
 	@PostMapping("/reservations")

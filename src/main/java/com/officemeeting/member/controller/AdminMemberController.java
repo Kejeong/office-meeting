@@ -16,10 +16,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.officemeeting.member.dto.MemberResponse;
+import com.officemeeting.member.dto.TemporaryPasswordResponse;
 import com.officemeeting.member.entity.MemberStatus;
 import com.officemeeting.member.service.MemberService;
 
-@Tag(name = "관리자: 가입 처리", description = "관리자만 쓸 수 있다.")
+@Tag(name = "관리자: 구성원 관리", description = "관리자만 사용 가능하다.")
 @RestController
 @RequestMapping("/api/admin/members")
 @RequiredArgsConstructor
@@ -47,6 +48,38 @@ public class AdminMemberController {
 	@PostMapping("/{id}/reject")
 	public MemberResponse reject(@PathVariable Long id) {
 		return memberService.reject(id);
+	}
+
+	@Operation(summary = "관리자 지정", description = "승인된 구성원만 지정할 수 있다. 지정할 사람은 APPROVED 목록에서 고른다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/grant-admin")
+	public MemberResponse grantAdmin(@PathVariable Long id) {
+		return memberService.grantAdmin(id);
+	}
+
+	@Operation(summary = "관리자 해제", description = "마지막 관리자는 해제할 수 없다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "LAST_ADMIN: 마지막 관리자")
+	@PostMapping("/{id}/revoke-admin")
+	public MemberResponse revokeAdmin(@PathVariable Long id) {
+		return memberService.revokeAdmin(id);
+	}
+
+	@Operation(summary = "계정 비활성화", description = "로그인을 막고, 아직 시작하지 않은 예약과 신청을 자동 취소한다. 되돌릴 수 없다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "LAST_ADMIN: 마지막 관리자, MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/deactivate")
+	public MemberResponse deactivate(@PathVariable Long id) {
+		return memberService.deactivate(id);
+	}
+
+	@Operation(summary = "임시 비밀번호 발급", description = "이전 비밀번호는 바로 쓸 수 없게 된다. 임시 비밀번호는 이 응답에서만 볼 수 있으니 본인에게 전달한다. 이미 로그인한 토큰은 만료될 때까지(최대 8시간) 쓸 수 있다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/temporary-password")
+	public TemporaryPasswordResponse issueTemporaryPassword(@PathVariable Long id) {
+		return memberService.issueTemporaryPassword(id);
 	}
 
 }

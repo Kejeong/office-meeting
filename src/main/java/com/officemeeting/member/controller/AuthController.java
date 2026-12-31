@@ -28,7 +28,7 @@ public class AuthController {
 
 	@Operation(summary = "로그인", description = "8시간 동안 쓸 수 있는 토큰을 받는다. 승인된 계정만 로그인할 수 있다.")
 	@ApiResponse(responseCode = "401", description = "LOGIN_FAILED: 이메일 또는 비밀번호가 맞지 않음")
-	@ApiResponse(responseCode = "403", description = "MEMBER_PENDING: 가입 승인 대기 중, MEMBER_REJECTED: 가입이 거절됨")
+	@ApiResponse(responseCode = "403", description = "MEMBER_PENDING: 가입 승인 대기 중, MEMBER_REJECTED: 가입이 거절됨, MEMBER_DEACTIVATED: 비활성화된 계정")
 	@SecurityRequirements // 토큰이 필요 없다
 	@PostMapping("/login")
 	public LoginResponse login(@Valid @RequestBody LoginRequest request) {
