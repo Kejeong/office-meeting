@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.officemeeting.member.dto.MemberResponse;
+import com.officemeeting.member.dto.TemporaryPasswordResponse;
 import com.officemeeting.member.entity.MemberStatus;
 import com.officemeeting.member.service.MemberService;
 
@@ -71,6 +72,14 @@ public class AdminMemberController {
 	@PostMapping("/{id}/deactivate")
 	public MemberResponse deactivate(@PathVariable Long id) {
 		return memberService.deactivate(id);
+	}
+
+	@Operation(summary = "임시 비밀번호 발급", description = "이전 비밀번호는 바로 쓸 수 없게 된다. 임시 비밀번호는 이 응답에서만 볼 수 있으니 본인에게 전달한다. 이미 로그인한 토큰은 만료될 때까지(최대 8시간) 쓸 수 있다.")
+	@ApiResponse(responseCode = "404", description = "MEMBER_NOT_FOUND: 없는 구성원")
+	@ApiResponse(responseCode = "409", description = "MEMBER_NOT_APPROVED: 승인된 구성원이 아님")
+	@PostMapping("/{id}/temporary-password")
+	public TemporaryPasswordResponse issueTemporaryPassword(@PathVariable Long id) {
+		return memberService.issueTemporaryPassword(id);
 	}
 
 }

@@ -20,6 +20,7 @@ public enum ErrorCode {
 	// 가입과 로그인
 	NOT_COMPANY_EMAIL(HttpStatus.BAD_REQUEST, "회사 이메일로만 가입할 수 있습니다."),
 	PASSWORD_TOO_LONG(HttpStatus.BAD_REQUEST, "비밀번호가 너무 깁니다. 영문 72자, 한글 24자까지 쓸 수 있습니다."),
+	WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않습니다."),
 	DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입했거나 승인을 기다리는 이메일입니다."),
 	LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않습니다."),
 	MEMBER_PENDING(HttpStatus.FORBIDDEN, "가입 승인 대기 중입니다. 관리자가 승인하면 로그인할 수 있습니다."),

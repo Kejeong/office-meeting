@@ -10,17 +10,21 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.officemeeting.member.dto.MemberResponse;
+import com.officemeeting.member.dto.PasswordChangeRequest;
 import com.officemeeting.member.dto.SignUpRequest;
 import com.officemeeting.member.service.MemberService;
 
-@Tag(name = "가입")
+@Tag(name = "가입과 비밀번호")
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
@@ -36,6 +40,14 @@ public class MemberController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public MemberResponse signUp(@Valid @RequestBody SignUpRequest request) {
 		return memberService.signUp(request);
+	}
+
+	@Operation(summary = "내 비밀번호 변경", description = "이미 로그인한 토큰은 만료될 때까지(최대 8시간) 쓸 수 있다.")
+	@ApiResponse(responseCode = "400", description = "WRONG_PASSWORD: 현재 비밀번호가 맞지 않음, PASSWORD_TOO_LONG: 비밀번호가 너무 긺")
+	@PutMapping("/me/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
+		memberService.changePassword(Long.valueOf(jwt.getSubject()), request);
 	}
 
 }

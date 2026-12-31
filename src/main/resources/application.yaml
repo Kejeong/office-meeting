@@ -11,6 +11,8 @@ spring:
     hibernate:
       ddl-auto: validate # 테이블은 Flyway가 바꾸고, JPA는 엔티티와 맞는지만 검사한다
     open-in-view: false
+  mvc:
+    log-resolved-exception: false # DevTools가 켜는 설정. true일 경우, 비밀번호 검사에서 거절된 비밀번호가 로그에 남는다
 
 springdoc:
   default-produces-media-type: application/json

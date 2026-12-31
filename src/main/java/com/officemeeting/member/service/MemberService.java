@@ -1,8 +1,10 @@
 package com.officemeeting.member.service;
 
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -13,7 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.officemeeting.global.exception.BusinessException;
 import com.officemeeting.global.exception.ErrorCode;
 import com.officemeeting.member.dto.MemberResponse;
+import com.officemeeting.member.dto.PasswordChangeRequest;
 import com.officemeeting.member.dto.SignUpRequest;
+import com.officemeeting.member.dto.TemporaryPasswordResponse;
 import com.officemeeting.member.entity.Member;
 import com.officemeeting.member.entity.MemberRole;
 import com.officemeeting.member.entity.MemberStatus;
@@ -23,6 +27,10 @@ import com.officemeeting.member.repository.MemberRepository;
 public class MemberService {
 
 	private static final int BCRYPT_MAX_BYTES = 72;
+
+	private static final int TEMPORARY_PASSWORD_LENGTH = 12;
+
+	private static final String TEMPORARY_PASSWORD_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 	private final MemberRepository memberRepository;
 
@@ -97,6 +105,24 @@ public class MemberService {
 		return MemberResponse.from(member);
 	}
 
+	/** 임시 비밀번호는 저장하지 않으므로 이 응답에서만 볼 수 있다. */
+	@Transactional
+	public TemporaryPasswordResponse issueTemporaryPassword(Long id) {
+		String temporaryPassword = generateTemporaryPassword();
+		String passwordHash = encode(temporaryPassword);
+		getForUpdate(id).issueTemporaryPassword(passwordHash);
+		return new TemporaryPasswordResponse(temporaryPassword);
+	}
+
+	@Transactional
+	public void changePassword(Long id, PasswordChangeRequest request) {
+		Member member = getForUpdate(id);
+		if (!passwordEncoder.matches(request.currentPassword(), member.getPasswordHash())) {
+			throw new BusinessException(ErrorCode.WRONG_PASSWORD);
+		}
+		member.changePassword(encode(request.newPassword()));
+	}
+
 	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
 	@Transactional(readOnly = true)
 	public Member getMember(Long id) {
@@ -137,6 +163,12 @@ public class MemberService {
 				.stream()
 				.map(MemberResponse::from)
 				.toList();
+	}
+
+	private static String generateTemporaryPassword() {
+		return new SecureRandom().ints(TEMPORARY_PASSWORD_LENGTH, 0, TEMPORARY_PASSWORD_CHARACTERS.length())
+			.mapToObj(index -> String.valueOf(TEMPORARY_PASSWORD_CHARACTERS.charAt(index)))
+			.collect(Collectors.joining());
 	}
 
 	private String encode(String password) {

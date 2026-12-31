@@ -93,6 +93,15 @@ public class Member {
 		status = MemberStatus.DEACTIVATED;
 	}
 
+	public void issueTemporaryPassword(String passwordHash) {
+		requireApproved();
+		this.passwordHash = passwordHash;
+	}
+
+	public void changePassword(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
 	private void requireApproved() {
 		if (status != MemberStatus.APPROVED) {
 			throw new BusinessException(ErrorCode.MEMBER_NOT_APPROVED);
