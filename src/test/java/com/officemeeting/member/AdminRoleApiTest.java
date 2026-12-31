@@ -44,8 +44,9 @@ class AdminRoleApiTest extends ApiTest {
 	/** 첫 관리자는 모든 테스트가 함께 쓰므로, 관리자가 바뀌었으면 되돌린다. */
 	@AfterEach
 	void leaveOnlyFirstAdmin() {
-		jdbcClient.sql("update member set role = case when email = ? then 'ADMIN' else 'MEMBER' end")
-			.param(ADMIN_EMAIL).update();
+		jdbcClient.sql("update member set role = 'MEMBER' where email <> ?").param(ADMIN_EMAIL).update();
+		jdbcClient.sql("update member set role = 'ADMIN', status = 'APPROVED' where email = ?").param(ADMIN_EMAIL)
+			.update();
 	}
 
 	@Test
@@ -70,6 +71,17 @@ class AdminRoleApiTest extends ApiTest {
 		revoke(firstAdminId(), member).expectStatus().isOk();
 
 		expectError(revoke(memberId, member), 409, "LAST_ADMIN");
+	}
+
+	@Test
+	@DisplayName("마지막 관리자는 비활성화할 수 없고, 비활성화된 관리자는 남은 관리자로 세지 않는다")
+	void deactivateAdmin() {
+		expectError(deactivate(firstAdminId(), admin), 409, "LAST_ADMIN");
+
+		grant(memberId, admin).expectStatus().isOk();
+		deactivate(memberId, admin).expectStatus().isOk();
+
+		expectError(revoke(firstAdminId(), admin), 409, "LAST_ADMIN");
 	}
 
 	@Test
@@ -125,6 +137,10 @@ class AdminRoleApiTest extends ApiTest {
 
 	private RestTestClient.ResponseSpec revoke(Long id, String token) {
 		return postWithToken("/api/admin/members/" + id + "/revoke-admin", token);
+	}
+
+	private RestTestClient.ResponseSpec deactivate(Long id, String token) {
+		return postWithToken("/api/admin/members/" + id + "/deactivate", token);
 	}
 
 	private Long firstAdminId() {
