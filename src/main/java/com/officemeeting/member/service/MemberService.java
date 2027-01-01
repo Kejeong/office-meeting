@@ -123,6 +123,11 @@ public class MemberService {
 		member.changePassword(encode(request.newPassword()));
 	}
 
+	@Transactional(readOnly = true)
+	public MemberResponse getMe(Long id) {
+		return MemberResponse.from(getMember(id));
+	}
+
 	/** 다른 도메인의 service가 같은 트랜잭션 안에서 쓴다. */
 	@Transactional(readOnly = true)
 	public Member getMember(Long id) {

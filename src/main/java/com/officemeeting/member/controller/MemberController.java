@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,7 +25,7 @@ import com.officemeeting.member.dto.PasswordChangeRequest;
 import com.officemeeting.member.dto.SignUpRequest;
 import com.officemeeting.member.service.MemberService;
 
-@Tag(name = "가입과 비밀번호")
+@Tag(name = "가입과 내 정보")
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor
@@ -40,6 +41,12 @@ public class MemberController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public MemberResponse signUp(@Valid @RequestBody SignUpRequest request) {
 		return memberService.signUp(request);
+	}
+
+	@Operation(summary = "내 정보 조회", description = "로그인한 본인의 이메일, 이름, 권한, 상태를 보여준다.")
+	@GetMapping("/me")
+	public MemberResponse getMe(@AuthenticationPrincipal Jwt jwt) {
+		return memberService.getMe(Long.valueOf(jwt.getSubject()));
 	}
 
 	@Operation(summary = "내 비밀번호 변경", description = "이미 로그인한 토큰은 만료될 때까지(최대 8시간) 쓸 수 있다.")
