@@ -36,7 +36,7 @@ flowchart LR
 - 도메인 안에서는 controller → service → repository 방향으로만 호출하고, 트랜잭션은 service에서 시작한다.
 - 다른 도메인의 repository를 직접 쓰지 않고 그 도메인의 service를 거친다.
 - service는 컨트롤러에 DTO를 반환한다. 엔티티는 트랜잭션 밖으로 나가지 않는다.
-- 시간, 상태, 권한에 대한 예약 규칙은 `ReservationRules`에 모았다. 30분 단위는 요청 DTO에서, 시간 겹침은 DB 제약으로 확인한다. 여러 예약을 한꺼번에 취소하는 쿼리의 시작 조건은 `ReservationRules`와 같게 맞춘다.
+- 시간, 상태, 공개 범위에 대한 예약 규칙은 `ReservationRules`에 모았다. 30분 단위는 요청 DTO에서, 시간 겹침은 DB 제약으로 확인한다. 여러 예약을 한꺼번에 취소하는 쿼리의 시작 조건은 `ReservationRules`와 같게 맞춘다.
 
 ## 3. 데이터 모델
 
@@ -96,7 +96,7 @@ flowchart LR
     S([예약 신청]) -->|승인 필요| P[승인 대기<br/>PENDING]
     S -->|바로 확정| C[확정<br/>CONFIRMED]
     P -->|관리자 승인| C
-    P -->|거절, 취소| E([거절 또는 취소됨<br/>])
+    P -->|거절, 취소| E([거절 또는 취소됨])
     C -->|취소| E
 
     classDef wait fill:#FFF3D1,stroke:#D9A400,color:#3D2E00
